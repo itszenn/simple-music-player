@@ -6,7 +6,7 @@ A small click-wheel music player for Windows, styled after the pocket MP3 player
 
 ## Download
 
-Get **Simple-Music-Player-1.4.0-portable.exe** from the [Releases](../../releases) page. It is a single file with nothing to install: put it anywhere and double-click it.
+Get **Simple-Music-Player-1.4.1-portable.exe** from the [Releases](../../releases) page. It is a single file with nothing to install: put it anywhere and double-click it.
 
 The file isn't code-signed, so Windows SmartScreen may warn you the first time. Click **More info**, then **Run anyway**.
 

@@ -1,13 +1,15 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="256" height="256" viewBox="0 0 256 256">
   <defs>
-    <linearGradient id="b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#3a3a3e"/><stop offset=".5" stop-color="#1c1c1f"/><stop offset="1" stop-color="#0b0b0c"/></linearGradient>
-    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4aa3ff"/><stop offset="1" stop-color="#1a6fe0"/></linearGradient>
-    <radialGradient id="w" cx=".5" cy=".35" r=".7"><stop offset="0" stop-color="#3b3b40"/><stop offset="1" stop-color="#18181b"/></radialGradient>
+    <linearGradient id="b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f4f5f7"/><stop offset=".55" stop-color="#c9ccd1"/><stop offset="1" stop-color="#9da1a8"/></linearGradient>
+    <linearGradient id="s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#55adff"/><stop offset="1" stop-color="#1764d8"/></linearGradient>
+    <radialGradient id="w" cx=".5" cy=".3" r=".75"><stop offset="0" stop-color="#3a3a3f"/><stop offset="1" stop-color="#111113"/></radialGradient>
+    <radialGradient id="c" cx=".5" cy=".3" r=".8"><stop offset="0" stop-color="#f2f3f5"/><stop offset="1" stop-color="#b9bcc2"/></radialGradient>
   </defs>
-  <rect x="58" y="8" width="140" height="240" rx="26" fill="url(#b)" stroke="#55555b" stroke-width="2"/>
-  <rect x="74" y="24" width="108" height="86" rx="8" fill="#050506"/>
-  <rect x="80" y="30" width="96" height="74" rx="5" fill="url(#s)"/>
-  <path d="M120 46v34a10 10 0 1 1-6-9.2V52l28-6v26a10 10 0 1 1-6-9.2V52z" fill="#fff" opacity=".95"/>
-  <circle cx="128" cy="180" r="52" fill="url(#w)" stroke="#2a2a2e" stroke-width="2"/>
-  <circle cx="128" cy="180" r="19" fill="#0e0e10" stroke="#333338" stroke-width="2"/>
+  <!-- body fills the full height; wider than the real thing so it reads at 24-32 px -->
+  <rect x="36" y="2" width="184" height="252" rx="28" fill="url(#b)" stroke="#5b5f66" stroke-width="3"/>
+  <rect x="50" y="16" width="156" height="112" rx="9" fill="#08090a"/>
+  <rect x="56" y="22" width="144" height="100" rx="5" fill="url(#s)"/>
+  <path d="M118 40v40a12 12 0 1 1-7-10.9V52l34-7.5v31a12 12 0 1 1-7-10.9V56l-20 4.4z" fill="#fff"/>
+  <circle cx="128" cy="190" r="56" fill="url(#w)" stroke="#2a2a2e" stroke-width="2"/>
+  <circle cx="128" cy="190" r="22" fill="url(#c)" stroke="#16161a" stroke-width="2"/>
 </svg>

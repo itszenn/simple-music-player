@@ -1,6 +1,6 @@
 {
   "name": "simple-music-player",
-  "version": "1.4.0",
+  "version": "1.4.1",
   "description": "A tiny click-wheel style music player that turns music folders into albums automatically.",
   "license": "MIT",
   "main": "main.js",
