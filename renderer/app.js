@@ -8,7 +8,10 @@ let pageEl = null; // the page (screen content) currently shown inside #view
 // Two players: the active one (`audio`, which every control talks to) and a spare
 // that preloads the next song or fades the previous one out during a crossfade.
 const players = [new Audio(), new Audio()];
-players.forEach((p) => { p.preload = 'auto'; });
+players.forEach((p) => {
+  p.preload = 'auto';
+  if (bridge.mediaCors) p.crossOrigin = 'anonymous'; // Tauri: lets Web Audio read the songs
+});
 let audio = players[0];
 let masterVol = 0.8; // the user's volume; element volumes are this x the fade curve
 // Listen on both players but only react to the active one.

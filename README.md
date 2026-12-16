@@ -6,7 +6,7 @@ A small click-wheel music player for Windows, styled after the pocket MP3 player
 
 ## Download
 
-Get **Simple-Music-Player-1.4.1-portable.exe** from the [Releases](../../releases) page. It is a single file with nothing to install: put it anywhere and double-click it.
+Get **Simple-Music-Player-1.5.0-portable.exe** from the [Releases](../../releases) page. It is a single 5 MB file with nothing to install: put it anywhere and double-click it. It needs Windows 10 or 11 (it uses the Microsoft Edge WebView2 runtime, which Windows already includes).
 
 The file isn't code-signed, so Windows SmartScreen may warn you the first time. Click **More info**, then **Run anyway**.
 
@@ -78,22 +78,22 @@ On **Now Playing**, turning the wheel changes the volume. Press the center butto
 
 Settings, the tag cache and loudness measurements are saved in `%APPDATA%\simple-music-player`.
 
-## Run from source
+## Build from source
 
-Requires [Node.js](https://nodejs.org/).
+The app is written in Rust with [Tauri](https://tauri.app/). The player UI is plain HTML, CSS and JavaScript in `renderer/`; the Rust side in `src-tauri/` scans the music folder, reads tags, and handles the window and tray.
+
+Requires [Rust](https://rustup.rs/) and the Microsoft C++ Build Tools.
 
 ```
-npm install
-npm start
+cd src-tauri
+cargo run
 ```
 
-Or double-click `Start Music Player.bat` after `npm install`.
-
-To build the portable .exe yourself, run `npm run dist`. The file appears in `dist`.
+To build the portable .exe, run `cargo build --release` in `src-tauri`. The file is `src-tauri\target\release\simple-music-player.exe`.
 
 ## Credits
 
-- Built with [Electron](https://www.electronjs.org/) and [music-metadata](https://github.com/Borewit/music-metadata).
+- Built with [Tauri](https://tauri.app/) and [Lofty](https://github.com/Serial-ATA/lofty-rs) (tag reading).
 - UI font: [Inter](https://github.com/rsms/inter), SIL Open Font License 1.1.
 - The album covers in the screenshots are made-up demo albums with generated art.
 
@@ -101,4 +101,4 @@ This is an independent fan project. It is not affiliated with or endorsed by App
 
 ## License
 
-MIT, see [LICENSE](LICENSE). The Inter font is under the SIL Open Font License 1.1.
+MIT, see [LICENSE](LICENSE). The Inter font (`renderer/fonts/inter`) is under the SIL Open Font License 1.1.
