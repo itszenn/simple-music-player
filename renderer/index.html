@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy"
+        content="default-src 'self'; img-src 'self' file: data:; media-src 'self' file:; style-src 'self' 'unsafe-inline'; script-src 'self'">
+  <title>Simple Music Player</title>
+  <link rel="stylesheet" href="../node_modules/@fontsource-variable/inter/index.css">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+  <div id="device">
+    <div id="cap-top"></div>
+    <div id="cap-bottom"></div>
+    <div id="winbtns">
+      <button id="btn-min" title="Minimize">&#8211;</button>
+      <button id="btn-close" title="Close">&#215;</button>
+    </div>
+
+    <div id="screen">
+      <div id="status">
+        <span id="st-left"></span>
+        <span id="st-title">Music</span>
+        <span id="st-right"></span>
+      </div>
+      <div id="view"></div>
+      <div id="glare"></div>
+    </div>
+
+    <div id="wheel">
+      <div class="lbl lbl-menu">MENU</div>
+      <div class="lbl lbl-prev">
+        <svg viewBox="0 0 24 12"><rect x="1" y="1" width="2" height="10"/><path d="M12 1 4 6l8 5zM21 1l-8 5 8 5z"/></svg>
+      </div>
+      <div class="lbl lbl-next">
+        <svg viewBox="0 0 24 12"><path d="M3 1l8 5-8 5zM12 1l8 5-8 5z"/><rect x="21" y="1" width="2" height="10"/></svg>
+      </div>
+      <div class="lbl lbl-play">
+        <svg viewBox="0 0 24 12"><path d="M2 1l8 5-8 5z"/><rect x="14" y="1" width="3" height="10"/><rect x="19" y="1" width="3" height="10"/></svg>
+      </div>
+      <div id="center"></div>
+    </div>
+  </div>
+
+  <input type="color" id="colorpick">
+  <script src="skins.js"></script>
+  <script src="app.js"></script>
+  <script src="shelf.js"></script>
+  <script src="soundcheck.js"></script>
+  <script src="session.js"></script>
+</body>
+</html>

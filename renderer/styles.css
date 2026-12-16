@@ -1,0 +1,439 @@
+:root {
+  --accent: #2f8cff;
+  --accent-text: #fff;
+  --accent-hi: color-mix(in srgb, var(--accent), white 28%);
+  --accent-lo: color-mix(in srgb, var(--accent), black 12%);
+  --font: "Inter Variable", "Segoe UI", "Malgun Gothic", "Yu Gothic UI", sans-serif;
+  /* Skin defaults (overridden by skins.js) */
+  --body-hi: #1b1b1d; --body: #0a0a0b; --body-lo: #050505;
+  --sheen: linear-gradient(transparent, transparent);
+  --edge: rgba(255,255,255,.06); --bezel: #262628;
+  --winbtn: #2a2a2c; --winbtn-fg: #999;
+  --wheel: #1d1d1f; --wheel-hi: #2a2a2c; --wheel-lo: #121213; --wheel-lbl: #d5d5d8;
+  --center: #0c0c0d; --center-lo: #060606;
+  --grain: linear-gradient(transparent, transparent);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; }
+
+html, body {
+  width: 100%; height: 100%;
+  background: transparent;
+  overflow: hidden;
+  font-family: var(--font);
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11", "ss01"; /* Inter: rounder, friendlier letter shapes */
+  letter-spacing: -0.1px;
+}
+
+/* ---------- Body ---------- */
+#device {
+  position: absolute;
+  inset: 6px;
+  border-radius: 18px;
+  /* sheen on top, surface grain blended into the base color below it */
+  background:
+    var(--sheen),
+    var(--grain),
+    linear-gradient(180deg, var(--body-hi) 0%, var(--body) 50%, var(--body-lo) 100%);
+  background-blend-mode: normal, overlay, normal;
+  box-shadow:
+    inset 0 0 0 1px var(--edge),             /* thin crisp rim, no thick bevel */
+    inset 0 1px 0 1px rgba(255,255,255,.12),
+    0 2px 5px rgba(0,0,0,.45);
+  -webkit-app-region: drag;
+  overflow: hidden;
+}
+
+/* Note: never put a full-size pseudo-element/overlay on #device. It inherits
+   -webkit-app-region: drag and, painted last, turns the whole window (wheel and
+   screen included) into a window-drag handle, so real clicks stop working. */
+#screen, #wheel { z-index: 1; }
+
+/* End caps (Compact shape) */
+#cap-top, #cap-bottom { display: none; position: absolute; left: 0; right: 0; height: 16px; pointer-events: none; }
+#cap-top, #cap-bottom { height: 20px; }
+#cap-top { top: 0; background: linear-gradient(#f4f4f4, #c9c9cc); border-bottom: 1px solid rgba(0,0,0,.3); }
+#cap-bottom { bottom: 0; background: linear-gradient(#cfcfd2, #a9a9ad); border-top: 1px solid rgba(0,0,0,.3); }
+body[data-material="gloss"] #cap-top { background: linear-gradient(#3a3a3c, #1c1c1e); }
+body[data-material="gloss"] #cap-bottom { background: linear-gradient(#1c1c1e, #0c0c0d); }
+
+#winbtns {
+  position: absolute; top: 7px; right: 14px;
+  display: flex; gap: 6px;
+  opacity: 0; transition: opacity .2s;
+  -webkit-app-region: no-drag;
+  z-index: 5;
+}
+#device:hover #winbtns { opacity: 1; }
+#winbtns button {
+  width: 16px; height: 16px; border-radius: 50%;
+  border: none; cursor: pointer;
+  background: var(--winbtn); color: var(--winbtn-fg);
+  font-size: 11px; line-height: 16px;
+}
+#winbtns button:hover { background: #444; color: #fff; }
+#btn-close:hover { background: #c0392b !important; }
+
+/* ---------- Screen ---------- */
+#screen {
+  position: absolute;
+  top: 34px; left: 50%;
+  transform: translateX(-50%);
+  width: 258px; height: 196px;
+  background: #000;
+  border-radius: 3px;
+  overflow: hidden;
+  box-shadow:
+    0 0 0 3px #000,                       /* black glass around the display */
+    0 0 0 4px rgba(0,0,0,.35);            /* glass edge meeting the body */
+  -webkit-app-region: no-drag;
+  color: #f2f2f2;
+}
+
+#glare {
+  position: absolute; inset: 0; z-index: 20;
+  pointer-events: none;
+  border-radius: inherit;
+  background:
+    linear-gradient(155deg, rgba(255,255,255,.09) 0%, rgba(255,255,255,.02) 38%, rgba(255,255,255,0) 46%),
+    linear-gradient(180deg, rgba(255,255,255,.06), rgba(255,255,255,0) 6%);
+  /* glass sits slightly above the display: soft inner shadow at the edges */
+  /* Even shadow on all four sides that reaches near-black right at the edge, so
+     bright album art fades into the glass border instead of ending in a light line. */
+  box-shadow:
+    inset 0 0 0 2px rgba(0,0,0,.95),
+    inset 0 0 6px 2px rgba(0,0,0,.5),
+    inset 0 0 14px rgba(0,0,0,.25),
+    inset 0 2px 5px rgba(0,0,0,.3);
+}
+
+#status {
+  height: 20px;
+  display: grid;
+  grid-template-columns: 34px 1fr 34px;
+  align-items: center;
+  background: linear-gradient(#3a3a3c, #1c1c1e 55%, #111);
+  border-bottom: 1px solid #000;
+  font-size: 12px; font-weight: 700;
+  color: #eee;
+}
+#st-title { text-align: center; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#st-left, #st-right { display: flex; align-items: center; gap: 3px; padding: 0 6px; }
+#st-right { justify-content: flex-end; }
+#status svg { width: 10px; height: 10px; fill: var(--accent); }
+
+#view { position: absolute; top: 20px; left: 0; right: 0; bottom: 0; }
+
+/* ---------- Lists ---------- */
+.split { display: flex; height: 100%; }
+.split .list { width: 56%; }
+.split .side {
+  flex: 1; position: relative; overflow: hidden;
+  /* Keep the art 1px off the screen's right/bottom edge. The art is animated (its own
+     GPU layer), and its clip can round outward by a device pixel at fractional display
+     scales, leaking a bright line past the glass edge. */
+  margin: 0 1px 1px 0;
+  background: #111;
+  border-left: 1px solid #000;
+}
+.side img, .side .ph {
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  object-fit: cover;
+  transition: opacity .8s;
+  animation: kenburns 12s ease-in-out infinite alternate;
+}
+.side::after {
+  content: ""; position: absolute; inset: 0;
+  background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0) 30%);
+  /* fade the art into the glass edge (right, top, bottom) so bright covers don't end in a hard line */
+  box-shadow: inset -10px 0 10px -6px rgba(0,0,0,.75), inset 0 8px 8px -6px rgba(0,0,0,.5), inset 0 -10px 10px -6px rgba(0,0,0,.75);
+}
+/* Slow zoom and pan done with position and size, not transform: a transform puts the
+   art on its own GPU layer whose clip rounds outward at fractional display scales,
+   so a bright pixel column leaked past the shadow at the panel edges. */
+@keyframes kenburns {
+  from { left: -2.5%; top: -2.5%; width: 105%; height: 105%; }
+  to   { left: -20%;  top: -17.5%; width: 125%; height: 125%; }
+}
+
+.list { position: relative; height: 100%; overflow: hidden; }
+.list.has-bar { padding-right: 7px; }
+
+.row {
+  display: flex; align-items: center;
+  padding: 0 8px 0 7px;
+  font-size: 13px; font-weight: 700;
+  white-space: nowrap;
+  cursor: default;
+}
+.row .txt { flex: 1; min-width: 0; }
+.row .l1, .row .l2 { overflow: hidden; text-overflow: ellipsis; }
+.row .l2 { font-size: 10.5px; font-weight: 500; color: #9a9a9e; margin-top: 1px; }
+.row .right { font-size: 11px; font-weight: 500; color: #9a9a9e; margin-left: 6px; }
+.row .arrow { margin-left: 6px; font-size: 14px; font-weight: 700; color: #777; }
+.row .thumb {
+  width: 38px; height: 38px; margin-right: 7px;
+  border-radius: 2px; object-fit: cover; flex: none;
+  background: #222;
+}
+.row .swatch {
+  width: 12px; height: 12px; border-radius: 3px; margin-right: 8px; flex: none;
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,.25);
+}
+.row .check { width: 14px; margin-left: 6px; text-align: right; }
+.row.dim { color: #777; font-weight: 500; }
+.row.playing .l1::before { content: "\25B6\00a0"; font-size: 9px; color: var(--accent); }
+
+.row { position: relative; z-index: 1; }
+.row.sel { color: var(--accent-text); }
+
+/* Selection highlight: one bar behind the rows that glides between them. */
+.hl {
+  position: absolute; left: 0; right: 0; top: 0; z-index: 0;
+  background: linear-gradient(var(--accent-hi), var(--accent) 50%, var(--accent-lo));
+  box-shadow: inset 0 1px 0 rgba(255,255,255,.28), inset 0 -1px 0 rgba(0,0,0,.18);
+}
+.hl.glide { transition: transform .09s ease-out; }
+
+/* Pages slide like the classic menus: deeper = slide left, back = slide right. */
+.page { position: absolute; inset: 0; overflow: hidden; background: #000; }
+.page.in-fwd   { animation: page-in-fwd   .26s cubic-bezier(.25, .8, .3, 1); }
+.page.out-fwd  { animation: page-out-fwd  .26s cubic-bezier(.25, .8, .3, 1) forwards; }
+.page.in-back  { animation: page-in-back  .26s cubic-bezier(.25, .8, .3, 1); }
+.page.out-back { animation: page-out-back .26s cubic-bezier(.25, .8, .3, 1) forwards; }
+@keyframes page-in-fwd   { from { transform: translateX(100%); } to { transform: none; } }
+@keyframes page-out-fwd  { from { transform: none; } to { transform: translateX(-100%); } }
+@keyframes page-in-back  { from { transform: translateX(-100%); } to { transform: none; } }
+@keyframes page-out-back { from { transform: none; } to { transform: translateX(100%); } }
+.row.sel .l2, .row.sel .right, .row.sel .arrow, .row.sel.playing .l1::before { color: var(--accent-text); opacity: .85; }
+
+.scrollbar {
+  position: absolute; top: 0; right: 0; bottom: 0; width: 7px;
+  background: #1a1a1a; border-left: 1px solid #000;
+}
+.scrollbar .knob {
+  position: absolute; left: 1px; right: 1px;
+  border-radius: 3px;
+  background: linear-gradient(90deg, #bbb, #777);
+}
+
+.ph {
+  display: flex; align-items: center; justify-content: center;
+  background: linear-gradient(145deg, #2c2c2e, #141416);
+}
+.ph svg { width: 45%; height: 45%; fill: #4a4a4e; }
+
+/* ---------- Now Playing ---------- */
+.np { height: 100%; padding: 6px 10px 8px; display: flex; flex-direction: column; }
+.np-count { font-size: 10.5px; font-weight: 600; color: #9a9a9e; margin-bottom: 5px; }
+.np-main { display: flex; gap: 10px; flex: 1; min-height: 0; }
+.np-art {
+  width: var(--np-art); height: var(--np-art); flex: none; border-radius: 2px; object-fit: cover;
+  box-shadow: 0 2px 8px rgba(0,0,0,.8);
+  -webkit-box-reflect: below 1px linear-gradient(transparent 70%, rgba(255,255,255,.18));
+}
+.np-info { flex: 1; min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 4px; }
+.np-info div { overflow: hidden; white-space: nowrap; }
+.np-title { font-size: 13px; font-weight: 700; }
+.np-artist, .np-album { font-size: 11px; font-weight: 600; color: #b0b0b4; text-overflow: ellipsis; }
+.marquee span { display: inline-block; padding-right: 30px; animation: marquee var(--dur, 8s) linear infinite; }
+@keyframes marquee { 0%, 15% { transform: translateX(0); } 100% { transform: translateX(-50%); } }
+
+.np-bar { margin-top: 6px; }
+.bar { position: relative; height: 9px; border-radius: 1px; background: linear-gradient(#2a2a2c, #3a3a3c); box-shadow: inset 0 0 0 1px #000; }
+.bar .fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(var(--accent-hi), var(--accent) 60%, var(--accent-lo)); }
+.bar .diamond {
+  position: absolute; top: 50%; width: 9px; height: 9px;
+  background: #fff; transform: translate(-50%, -50%) rotate(45deg);
+  box-shadow: 0 0 2px #000;
+}
+.times { display: flex; justify-content: space-between; font-size: 10px; font-weight: 600; color: #b0b0b4; margin-top: 3px; }
+.vol { display: flex; align-items: center; gap: 6px; }
+.vol .bar { flex: 1; }
+.vol svg { width: 12px; height: 12px; fill: #bbb; flex: none; }
+
+.message {
+  height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center;
+  text-align: center; padding: 16px; gap: 6px;
+  font-size: 12px; font-weight: 600; color: #aaa;
+}
+.message b { color: #eee; font-size: 13px; }
+
+/* ---------- Click wheel ---------- */
+#wheel {
+  position: absolute;
+  left: 50%; bottom: 46px;
+  transform: translateX(-50%);
+  width: 200px; height: 200px;
+  border-radius: 50%;
+  background: radial-gradient(circle at 50% 35%, var(--wheel-hi) 0%, var(--wheel) 60%, var(--wheel-lo) 100%);
+  box-shadow:
+    inset 0 1px 1px rgba(255,255,255,.15),
+    inset 0 -1px 2px rgba(0,0,0,.35),
+    0 0 0 1px rgba(0,0,0,.45),
+    0 1px 0 1px rgba(255,255,255,.06);
+  -webkit-app-region: no-drag;
+  touch-action: none;
+  cursor: grab;
+}
+#wheel.dragging { cursor: grabbing; }
+/* Subtle rotating-light sheen on the wheel surface */
+#wheel::before {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background:
+    conic-gradient(from 200deg, rgba(255,255,255,.07), rgba(255,255,255,0) 22%, rgba(255,255,255,.05) 50%, rgba(255,255,255,0) 72%, rgba(255,255,255,.07)),
+    radial-gradient(circle closest-side, rgba(0,0,0,0) calc(var(--center-size) - 1%), rgba(0,0,0,.12) calc(var(--center-size) + 1.5%), rgba(0,0,0,0) calc(var(--center-size) + 5%)); /* soft ring around the center button */
+  pointer-events: none;
+}
+/* Press feedback: a soft shadow where you clicked */
+#wheel::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  pointer-events: none; opacity: 0; transition: opacity .18s;
+}
+#wheel.pz-menu::after { opacity: 1; background: radial-gradient(circle at 50% 12%, rgba(0,0,0,.22), rgba(0,0,0,0) 32%); }
+#wheel.pz-play::after { opacity: 1; background: radial-gradient(circle at 50% 88%, rgba(0,0,0,.22), rgba(0,0,0,0) 32%); }
+#wheel.pz-prev::after { opacity: 1; background: radial-gradient(circle at 12% 50%, rgba(0,0,0,.22), rgba(0,0,0,0) 32%); }
+#wheel.pz-next::after { opacity: 1; background: radial-gradient(circle at 88% 50%, rgba(0,0,0,.22), rgba(0,0,0,0) 32%); }
+#wheel .lbl { position: absolute; color: var(--wheel-lbl); pointer-events: none; }
+#wheel .lbl svg { width: var(--lbl-w); height: calc(var(--lbl-w) / 2); fill: var(--wheel-lbl); display: block; }
+/* Labels sit in the middle of the ring, whatever the wheel and center sizes */
+.lbl-menu { top: calc((50% - var(--center-size) / 2) / 2); left: 50%; transform: translate(-50%, -50%); font-size: var(--lbl-font); font-weight: 700; letter-spacing: .5px; }
+.lbl-play { bottom: calc((50% - var(--center-size) / 2) / 2); left: 50%; transform: translate(-50%, 50%); }
+.lbl-prev { left: calc((50% - var(--center-size) / 2) / 2); top: 50%; transform: translate(-50%, -50%); }
+.lbl-next { right: calc((50% - var(--center-size) / 2) / 2); top: 50%; transform: translate(50%, -50%); }
+#wheel .lbl.pressed, #wheel .lbl.pressed svg { color: var(--accent); fill: var(--accent); }
+
+#center {
+  position: absolute; left: 50%; top: 50%;
+  width: var(--center-size); height: var(--center-size); border-radius: 50%;
+  transform: translate(-50%, -50%);
+  background: radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--center), white 8%), var(--center) 70%);
+  box-shadow:
+    0 0 0 1px rgba(0,0,0,.4),
+    0 1px 3px rgba(0,0,0,.3),               /* slightly raised */
+    inset 0 1px 1px rgba(255,255,255,.18);
+  cursor: pointer;
+  z-index: 2;
+  transition: transform .08s, box-shadow .08s;
+}
+#center:active {
+  transform: translate(-50%, -50%) scale(.97);
+  box-shadow: 0 0 0 1px rgba(0,0,0,.45), inset 0 2px 5px rgba(0,0,0,.35);
+}
+body[data-material="metal"] #center {
+  background:
+    radial-gradient(circle at 50% 30%, color-mix(in srgb, var(--center), white 10%), var(--center) 70%);
+}
+body[data-material="metal"] #center::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  background-image: var(--grain); opacity: .35; mix-blend-mode: overlay; pointer-events: none;
+}
+
+/* ---------- Shapes ----------
+   Proportions follow real click-wheel players (body width = 100%):
+   Tower   ~ classic   61.8 x 103.5 mm: screen 84% wide, wheel 65%, center 39% of wheel
+   Pocket  ~ nano 3G   52.3 x 69.8 mm:  screen 82%, wheel 52%, rounder corners
+   Slim    ~ nano 4/5G 38.7 x 90.7 mm:  screen 82% x 56% of height, wheel 66%, center 51%
+   Compact ~ mini      51 x 91 mm:      screen 72%, wheel 67%, end caps */
+:root { --np-art: 104px; --center-size: 39%; --lbl-font: 12px; --lbl-w: 20px; }
+
+body[data-shape="pocket"] #device { border-radius: 30px; }
+body[data-shape="pocket"] #screen { top: 26px; width: 260px; height: 192px; }
+body[data-shape="pocket"] #wheel { width: 166px; height: 166px; bottom: 22px; }
+body[data-shape="pocket"] { --np-art: 98px; --lbl-font: 10px; --lbl-w: 16px; }
+
+body[data-shape="slim"] #device { border-radius: 11px; }
+body[data-shape="slim"] #screen { top: 16px; width: 196px; height: 310px; border-radius: 2px; }
+body[data-shape="slim"] #wheel { width: 158px; height: 158px; bottom: 46px; }
+body[data-shape="slim"] { --center-size: 51%; --lbl-font: 9.5px; --lbl-w: 14px; }
+body[data-shape="slim"] #winbtns { top: 2px; right: 10px; gap: 5px; }
+body[data-shape="slim"] #winbtns button { width: 12px; height: 12px; font-size: 9px; line-height: 12px; }
+body[data-shape="slim"] .split .list { width: 100%; }
+body[data-shape="slim"] .split .side { display: none; }
+body[data-shape="slim"] .np-main { flex-direction: column; align-items: center; gap: 8px; }
+body[data-shape="slim"] .np-art { width: 150px; height: 150px; -webkit-box-reflect: unset; }
+body[data-shape="slim"] .np-info { width: 100%; text-align: center; gap: 2px; }
+body[data-shape="slim"] .np-count { margin-bottom: 4px; }
+
+body[data-shape="compact"] #device { border-radius: 14px; }
+body[data-shape="compact"] #cap-top, body[data-shape="compact"] #cap-bottom { display: block; }
+body[data-shape="compact"] #winbtns { top: 1px; }
+body[data-shape="compact"] #screen { top: 44px; width: 200px; height: 160px; }
+body[data-shape="compact"] #wheel { width: 186px; height: 186px; bottom: 46px; }
+body[data-shape="compact"] { --np-art: 78px; --center-size: 38%; --lbl-font: 11px; --lbl-w: 18px; }
+
+#colorpick { position: absolute; left: -100px; top: 0; width: 1px; height: 1px; opacity: 0; }
+
+/* ---------- Shelf (3D album covers) ---------- */
+.shelf {
+  position: absolute; inset: 0; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 35%, #202022 0%, #000 70%);
+}
+.shelf-canvas { position: absolute; left: 0; top: 0; width: 100%; height: 100%; cursor: pointer; }
+.shelf-caption {
+  position: absolute; left: 0; right: 0; bottom: 0;
+  padding: 14px 6px 7px;
+  text-align: center; transition: opacity .25s;
+  /* fade the floor reflection out behind the album name */
+  background: linear-gradient(rgba(0,0,0,0), #000 55%);
+}
+.shelf-caption div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sc-title { font-size: 12.5px; font-weight: 700; }
+.sc-artist { font-size: 10.5px; font-weight: 600; color: #9a9a9e; margin-top: 1px; }
+
+.shelf.flipped .shelf-caption { opacity: 0; }
+
+.shelf-panel {
+  display: none; position: absolute;
+  left: 50%; top: 7px; bottom: 7px;
+  width: min(90%, 236px);
+  transform: translateX(-50%);
+  background: linear-gradient(#2b2b2d, #121213);
+  border: 1px solid #3c3c3f; border-radius: 3px;
+  box-shadow: 0 4px 14px rgba(0,0,0,.8);
+  overflow: hidden;
+  flex-direction: column;
+}
+.shelf.flipped .shelf-panel { display: flex; animation: shelf-flip .38s cubic-bezier(.2, .7, .3, 1); }
+@keyframes shelf-flip {
+  from { transform: translateX(-50%) perspective(420px) rotateY(90deg) scale(.55); opacity: .3; }
+  to   { transform: translateX(-50%) perspective(420px) rotateY(0) scale(1); opacity: 1; }
+}
+.sp-head { display: flex; align-items: center; gap: 7px; padding: 5px 6px; border-bottom: 1px solid #000; background: rgba(255,255,255,.04); }
+.sp-thumb { width: 30px; height: 30px; flex: none; object-fit: cover; border-radius: 2px; }
+.sp-txt { min-width: 0; }
+.sp-txt div { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.sp-title { font-size: 11.5px; font-weight: 700; }
+.sp-sub { font-size: 9.5px; font-weight: 600; color: #9a9a9e; }
+.sp-list { flex: 1; min-height: 0; overflow: hidden; }
+.sp-row {
+  display: flex; align-items: center; gap: 6px;
+  height: 20px; padding: 0 7px;
+  font-size: 11px; font-weight: 700; white-space: nowrap; cursor: default;
+}
+.sp-num { width: 14px; text-align: right; color: #8e8e93; font-weight: 600; font-size: 10px; }
+.sp-name { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.sp-dur { color: #8e8e93; font-weight: 600; font-size: 10px; }
+.sp-row.playing .sp-num { color: var(--accent); }
+.sp-row.playing .sp-num::before { content: "\25B6"; font-size: 8px; }
+.sp-row.playing .sp-num { font-size: 0; }
+.sp-row.playing .sp-num::before { font-size: 8px; }
+.sp-row.sel { background: linear-gradient(var(--accent-hi), var(--accent) 50%, var(--accent-lo)); color: var(--accent-text); }
+.sp-row.sel .sp-num, .sp-row.sel .sp-dur { color: var(--accent-text); opacity: .85; }
+
+/* ---------- Level screens (e.g. Settings › Clicker) ---------- */
+.level {
+  height: 100%; padding: 0 18px;
+  display: flex; flex-direction: column; justify-content: center; gap: 9px;
+  text-align: center;
+}
+.lv-title { font-size: 13px; font-weight: 700; }
+.lv-value { font-size: 20px; font-weight: 700; color: var(--accent); font-variant-numeric: tabular-nums; }
+.lv-hint { font-size: 10.5px; font-weight: 600; color: #8e8e93; }
+.level .bar { cursor: pointer; }
+.level .fill { transition: width .12s ease-out; }
+.lv-end { font-size: 10px; font-weight: 700; color: #8e8e93; min-width: 12px; text-align: center; }
