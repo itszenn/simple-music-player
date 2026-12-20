@@ -349,7 +349,7 @@ function shelfTurn(v, dir) {
   if (!shelfAlbums().length) return;
   if (v.flipped) {
     const a = shelfAlbums()[v.sel];
-    const n = Math.min(a.tracks.length - 1, Math.max(0, v.trackSel + dir));
+    const n = Math.min(a.tracks.length, Math.max(0, v.trackSel + dir)); // row 0 is Shuffle
     if (n !== v.trackSel) { v.trackSel = n; tick(); renderPanel(v); }
     return;
   }
@@ -362,7 +362,8 @@ function shelfSelect(v) {
   tick();
   if (!v.flipped) { shelfFlip(v, true); return; }
   const a = shelfAlbums()[v.sel];
-  playList(a.tracks, v.trackSel, false, true);
+  if (v.trackSel === 0) playList(a.tracks, null, true); // Shuffle
+  else playList(a.tracks, v.trackSel - 1, false, true);
 }
 
 function shelfFlip(v, on) {
@@ -371,7 +372,7 @@ function shelfFlip(v, on) {
     const a = shelfAlbums()[v.sel];
     const playing = nowTrack();
     const i = playing ? a.tracks.findIndex((t) => t.id === playing.id) : -1;
-    v.trackSel = Math.max(0, i);
+    v.trackSel = i + 1; // the playing song, or Shuffle (row 0)
     v.trackTop = 0;
   }
   v.dom.classList.toggle('flipped', on);
@@ -396,13 +397,21 @@ function renderPanel(v) {
   if (v.trackSel >= v.trackTop + vis) v.trackTop = v.trackSel - vis + 1;
 
   const playing = nowTrack();
-  for (let i = v.trackTop; i < Math.min(a.tracks.length, v.trackTop + vis); i++) {
-    const t = a.tracks[i];
+  // Row 0 is Shuffle, then the songs (row r is song r - 1).
+  for (let r = v.trackTop; r < Math.min(a.tracks.length + 1, v.trackTop + vis); r++) {
     const row = el('div', 'sp-row');
-    if (i === v.trackSel) row.classList.add('sel');
-    if (playing && playing.id === t.id) row.classList.add('playing');
-    row.append(el('span', 'sp-num', String(i + 1)), el('span', 'sp-name', t.title), el('span', 'sp-dur', t.duration ? fmt(t.duration) : ''));
-    row.addEventListener('click', () => { v.trackSel = i; shelfSelect(v); });
+    if (r === v.trackSel) row.classList.add('sel');
+    if (r === 0) {
+      row.classList.add('shuffle');
+      const icon = el('span', 'sp-num');
+      icon.innerHTML = ICON.shuffle;
+      row.append(icon, el('span', 'sp-name', 'Shuffle'), el('span', 'sp-dur', ''));
+    } else {
+      const t = a.tracks[r - 1];
+      if (playing && playing.id === t.id) row.classList.add('playing');
+      row.append(el('span', 'sp-num', String(r)), el('span', 'sp-name', t.title), el('span', 'sp-dur', t.duration ? fmt(t.duration) : ''));
+    }
+    row.addEventListener('click', () => { v.trackSel = r; shelfSelect(v); });
     list.append(row);
   }
 }

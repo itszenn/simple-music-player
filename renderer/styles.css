@@ -133,9 +133,7 @@ body[data-material="gloss"] #cap-bottom { background: linear-gradient(#1c1c1e, #
 .split .list { width: 56%; }
 .split .side {
   flex: 1; position: relative; overflow: hidden;
-  /* Keep the art 1px off the screen's right/bottom edge. The art is animated (its own
-     GPU layer), and its clip can round outward by a device pixel at fractional display
-     scales, leaking a bright line past the glass edge. */
+  /* Keep the cover inside the glass at fractional display scales. */
   margin: 0 1px 1px 0;
   background: #111;
   border-left: 1px solid #000;
@@ -144,20 +142,12 @@ body[data-material="gloss"] #cap-bottom { background: linear-gradient(#1c1c1e, #
   position: absolute; inset: 0; width: 100%; height: 100%;
   object-fit: cover;
   transition: opacity .8s;
-  animation: kenburns 12s ease-in-out infinite alternate;
 }
 .side::after {
   content: ""; position: absolute; inset: 0;
   background: linear-gradient(90deg, rgba(0,0,0,.6), rgba(0,0,0,0) 30%);
   /* fade the art into the glass edge (right, top, bottom) so bright covers don't end in a hard line */
   box-shadow: inset -10px 0 10px -6px rgba(0,0,0,.75), inset 0 8px 8px -6px rgba(0,0,0,.5), inset 0 -10px 10px -6px rgba(0,0,0,.75);
-}
-/* Slow zoom and pan done with position and size, not transform: a transform puts the
-   art on its own GPU layer whose clip rounds outward at fractional display scales,
-   so a bright pixel column leaked past the shadow at the panel edges. */
-@keyframes kenburns {
-  from { left: -2.5%; top: -2.5%; width: 105%; height: 105%; }
-  to   { left: -20%;  top: -17.5%; width: 125%; height: 125%; }
 }
 
 .list { position: relative; height: 100%; overflow: hidden; }
@@ -422,6 +412,7 @@ body[data-shape="compact"] { --np-art: 78px; --center-size: 38%; --lbl-font: 11p
 .sp-row.playing .sp-num::before { content: "\25B6"; font-size: 8px; }
 .sp-row.playing .sp-num { font-size: 0; }
 .sp-row.playing .sp-num::before { font-size: 8px; }
+.sp-row.shuffle .sp-num svg { width: 10px; height: 10px; fill: currentColor; vertical-align: -1px; }
 .sp-row.sel { background: linear-gradient(var(--accent-hi), var(--accent) 50%, var(--accent-lo)); color: var(--accent-text); }
 .sp-row.sel .sp-num, .sp-row.sel .sp-dur { color: var(--accent-text); opacity: .85; }
 

@@ -49,6 +49,9 @@ pub struct Album {
     genre: String,
     cover: Option<String>,
     tracks: Vec<Track>,
+    // A folder of songs from many albums (a playlist or mix): named after the
+    // folder, kept in file order, and crossfaded rather than played gapless.
+    mix: bool,
 }
 
 #[derive(Serialize, Clone)]
@@ -67,6 +70,9 @@ struct Track {
     rg: Option<f64>,
     rg_peak: Option<f64>,
     stamp: String,
+    // Its own art, in mixes (other songs use the album's cover).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    cover: Option<String>,
 }
 
 #[derive(Serialize, Deserialize, Clone, Default)]
@@ -236,14 +242,21 @@ fn pick_folder_image(images: &[PathBuf]) -> Option<PathBuf> {
 }
 
 fn find_cover(folder: &Folder, cache: &Mutex<Cache>, cover_dir: &Path) -> Option<PathBuf> {
-    use lofty::picture::{MimeType, PictureType};
-    use lofty::prelude::*;
     if let Some(img) = pick_folder_image(&folder.images) {
         return Some(img);
     }
     let key = folder.dir.to_string_lossy().into_owned();
-    let first_m = mtime_ms(&fs::metadata(folder.audio.first()?).ok()?);
-    if let Some(hit) = cache.lock().unwrap().covers.get(&key) {
+    let n = folder.audio.len().min(3);
+    embedded_art(&folder.audio[..n], &key, cache, cover_dir)
+}
+
+// The first embedded picture in `files` (front cover preferred), saved once into
+// the covers folder. Cached under `key` until the first file changes.
+fn embedded_art(files: &[PathBuf], key: &str, cache: &Mutex<Cache>, cover_dir: &Path) -> Option<PathBuf> {
+    use lofty::picture::{MimeType, PictureType};
+    use lofty::prelude::*;
+    let first_m = mtime_ms(&fs::metadata(files.first()?).ok()?);
+    if let Some(hit) = cache.lock().unwrap().covers.get(key) {
         if hit.m == first_m {
             match &hit.f {
                 None => return None,
@@ -252,9 +265,8 @@ fn find_cover(folder: &Folder, cache: &Mutex<Cache>, cover_dir: &Path) -> Option
             }
         }
     }
-    // Look for embedded artwork in the first few tracks.
     let mut out = None;
-    for file in folder.audio.iter().take(3) {
+    for file in files {
         let Ok(tf) = lofty::read_from_path(file) else { continue };
         let pics: Vec<_> = tf.tags().iter().flat_map(|t| t.pictures()).collect();
         let pic = pics.iter().find(|p| p.pic_type() == PictureType::CoverFront).or(pics.first());
@@ -264,14 +276,14 @@ fn find_cover(folder: &Folder, cache: &Mutex<Cache>, cover_dir: &Path) -> Option
             }
             let ext = if p.mime_type() == Some(&MimeType::Png) { "png" } else { "jpg" };
             let _ = fs::create_dir_all(cover_dir);
-            let f = cover_dir.join(format!("{}.{ext}", hash(&key)));
+            let f = cover_dir.join(format!("{}.{ext}", hash(key)));
             if fs::write(&f, p.data()).is_ok() {
                 out = Some(f);
                 break;
             }
         }
     }
-    cache.lock().unwrap().covers.insert(key, CoverEntry { m: first_m, f: out.as_ref().map(|p| p.to_string_lossy().into_owned()) });
+    cache.lock().unwrap().covers.insert(key.to_string(), CoverEntry { m: first_m, f: out.as_ref().map(|p| p.to_string_lossy().into_owned()) });
     out
 }
 
@@ -337,11 +349,12 @@ fn split_track_number(base: &str) -> (Option<i64>, Option<String>) {
 }
 
 fn build_album(folder: &Folder, root: &Path, cache: &Mutex<Cache>, cover_dir: &Path) -> Album {
-    let tags: Vec<Tags> = folder.audio.par_iter().map(|f| read_tags(f, cache).unwrap_or_default()).collect();
+    let tags: Vec<Tags> = folder.audio.iter().map(|f| read_tags(f, cache).unwrap_or_default()).collect();
     struct Row {
         t: Track,
         albumartist: String,
         file: String,
+        path: PathBuf,
     }
     let mut rows: Vec<Row> = folder
         .audio
@@ -368,18 +381,33 @@ fn build_album(folder: &Folder, root: &Path, cache: &Mutex<Cache>, cover_dir: &P
                     rg: t.rg.filter(|v| v.is_finite()),
                     rg_peak: t.rg_peak.filter(|v| *v > 0.0),
                     stamp: t.stamp.clone().unwrap_or_default(),
+                    cover: None,
                 },
+                path: file.clone(),
                 albumartist,
                 file: file.file_name().map(|f| f.to_string_lossy().into_owned()).unwrap_or_default(),
             }
         })
         .collect();
-    rows.sort_by(|a, b| {
-        a.t.disc
-            .cmp(&b.t.disc)
-            .then(a.t.track.unwrap_or(9999).cmp(&b.t.track.unwrap_or(9999)))
-            .then_with(|| natural_cmp(&a.file, &b.file))
-    });
+    let mix = is_mix(rows.iter().map(|r| r.t.album.as_str()));
+    if mix {
+        // Track numbers come from many albums, so play in file-name order.
+        rows.sort_by(|a, b| natural_cmp(&a.file, &b.file));
+        for (i, r) in rows.iter_mut().enumerate() {
+            r.t.track = Some(i as i64 + 1);
+            r.t.disc = 1;
+            // Each song shows its own album's art.
+            let key = r.path.to_string_lossy().into_owned();
+            r.t.cover = embedded_art(std::slice::from_ref(&r.path), &key, cache, cover_dir).map(|c| media_url(&c));
+        }
+    } else {
+        rows.sort_by(|a, b| {
+            a.t.disc
+                .cmp(&b.t.disc)
+                .then(a.t.track.unwrap_or(9999).cmp(&b.t.track.unwrap_or(9999)))
+                .then_with(|| natural_cmp(&a.file, &b.file))
+        });
+    }
 
     let parent = folder.dir.parent();
     let parent_name = parent
@@ -387,29 +415,64 @@ fn build_album(folder: &Folder, root: &Path, cache: &Mutex<Cache>, cover_dir: &P
         .and_then(|p| p.file_name())
         .map(|n| n.to_string_lossy().into_owned())
         .unwrap_or_default();
-    let artist = most_common(rows.iter().map(|r| non_empty(&r.albumartist)))
-        .or_else(|| most_common(rows.iter().map(|r| non_empty(&r.t.artist))))
-        .or(non_empty(&parent_name))
-        .unwrap_or_else(|| "Unknown Artist".into());
+    let artist = if mix {
+        // One artist's songs from several albums keep that artist.
+        only_value(rows.iter().map(|r| non_empty(&r.albumartist).or_else(|| non_empty(&r.t.artist))))
+            .unwrap_or_else(|| "Various Artists".into())
+    } else {
+        most_common(rows.iter().map(|r| non_empty(&r.albumartist)))
+            .or_else(|| most_common(rows.iter().map(|r| non_empty(&r.t.artist))))
+            .or(non_empty(&parent_name))
+            .unwrap_or_else(|| "Unknown Artist".into())
+    };
     for r in rows.iter_mut() {
         if r.t.artist.is_empty() {
             r.t.artist = artist.clone();
         }
     }
     let dir = folder.dir.to_string_lossy().into_owned();
-    let name = most_common(rows.iter().map(|r| non_empty(&r.t.album)))
-        .unwrap_or_else(|| folder.dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default());
+    let folder_name = folder.dir.file_name().map(|n| n.to_string_lossy().into_owned()).unwrap_or_default();
+    let name = if mix { folder_name } else { most_common(rows.iter().map(|r| non_empty(&r.t.album))).unwrap_or(folder_name) };
     let cover = find_cover(folder, cache, cover_dir);
     Album {
         id: hash(&dir),
         dir,
         name,
         artist,
-        year: most_common(rows.iter().map(|r| r.t.year)),
+        year: if mix { None } else { most_common(rows.iter().map(|r| r.t.year)) },
         genre: most_common(rows.iter().map(|r| non_empty(&r.t.genre))).unwrap_or_default(),
         cover: cover.map(|c| media_url(&c)),
         tracks: rows.into_iter().map(|r| r.t).collect(),
+        mix,
     }
+}
+
+// Songs from many different albums: at least 3 album names, and no album holds
+// half of the songs. (A deluxe edition with a few renamed bonus tracks is not a mix.)
+fn is_mix<'a>(albums: impl Iterator<Item = &'a str>) -> bool {
+    let named: Vec<&str> = albums.filter(|a| !a.trim().is_empty()).collect();
+    if named.len() < 3 {
+        return false;
+    }
+    let mut counts: HashMap<String, usize> = HashMap::new();
+    for a in &named {
+        *counts.entry(a.trim().to_lowercase()).or_insert(0) += 1;
+    }
+    let top = counts.values().copied().max().unwrap_or(0);
+    counts.len() >= 3 && top * 2 < named.len()
+}
+
+// The value every non-empty entry shares, if there is exactly one.
+fn only_value(values: impl Iterator<Item = Option<String>>) -> Option<String> {
+    let mut seen: Option<String> = None;
+    for v in values.flatten() {
+        match &seen {
+            None => seen = Some(v),
+            Some(s) if s.to_lowercase() == v.to_lowercase() => {}
+            Some(_) => return None,
+        }
+    }
+    seen
 }
 
 // Windows paths with backslashes, so ids and cache keys stay the same however
@@ -438,7 +501,8 @@ fn do_scan(app: &AppHandle) {
         let total = folders.len();
         let done = AtomicUsize::new(0);
         let cover_dir = st.cover_dir();
-        albums = folders
+        // Keep disk reads and embedded cover extraction bounded on large libraries.
+        let scan = || folders
             .par_iter()
             .map(|f| {
                 let a = build_album(f, &root, &cache, &cover_dir);
@@ -449,6 +513,10 @@ fn do_scan(app: &AppHandle) {
                 a
             })
             .collect();
+        albums = match rayon::ThreadPoolBuilder::new().num_threads(2).build() {
+            Ok(pool) => pool.install(scan),
+            Err(_) => folders.iter().map(|f| build_album(f, &root, &cache, &cover_dir)).collect(),
+        };
     }
     if let Ok(s) = serde_json::to_string(&cache.into_inner().unwrap()) {
         let _ = fs::create_dir_all(&st.user_dir);

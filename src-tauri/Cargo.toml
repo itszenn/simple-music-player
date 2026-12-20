@@ -1,6 +1,6 @@
 [package]
 name = "simple-music-player"
-version = "1.5.0"
+version = "1.5.1"
 description = "A click-wheel music player for Windows"
 edition = "2021"
 license = "MIT"

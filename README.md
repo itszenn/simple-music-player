@@ -6,7 +6,7 @@ A small click-wheel music player for Windows, styled after the pocket MP3 player
 
 ## Download
 
-Get **Simple-Music-Player-1.5.0-portable.exe** from the [Releases](../../releases) page. It is a single 5 MB file with nothing to install: put it anywhere and double-click it. It needs Windows 10 or 11 (it uses the Microsoft Edge WebView2 runtime, which Windows already includes).
+Get **Simple-Music-Player-1.5.1-portable.exe** from the [Releases](../../releases) page. It is a single 5 MB file with nothing to install: put it anywhere and double-click it. It needs Windows 10 or 11 (it uses the Microsoft Edge WebView2 runtime, which Windows already includes).
 
 The file isn't code-signed, so Windows SmartScreen may warn you the first time. Click **More info**, then **Run anyway**.
 
@@ -26,7 +26,7 @@ The file isn't code-signed, so Windows SmartScreen may warn you the first time. 
 
 ![Shelf: album covers in 3D, and a cover turned over to show its songs](docs/shelf.png)
 
-**Music › Shelf** shows your albums as 3D covers. Turn the wheel (or press ← / →) to flip through them. Press the center button to turn a cover over and see its songs, then pick a song to play it. MENU turns the cover back. You can also click a side cover to jump to it.
+**Music › Shelf** shows your albums as 3D covers. Turn the wheel (or press ← / →) to flip through them. Press the center button to turn a cover over and see its songs, then pick a song to play it, or pick **Shuffle** at the top to play the album in random order. MENU turns the cover back. You can also click a side cover to jump to it.
 
 Shelf is sorted by album title. Set **Settings › Shelf Order** to **Artist** to group albums by artist, oldest first.
 
@@ -45,6 +45,7 @@ Set **Highlight Color › Match Finish** to make the highlight follow the body c
 
 - The player watches your music folder: your **Music** folder by default, or another one set in **Settings › Music Folder**.
 - Every folder that holds audio files counts as an album, at any depth (`Music/Artist/Album/` and `Music/Album/` both work).
+- A folder of songs from many different albums (a playlist or mix) becomes one album named after the folder, by **Various Artists** (or by the one artist, if every song is theirs). Its songs play in file-name order, keep their own cover art, and crossfade into each other.
 - Album name, artist and track order come from the files' tags. When a file has no tags, the player uses the folder and file names (`01 - Song.mp3` becomes track 1, "Song").
 - Album art comes from `cover.jpg`, `folder.jpg` or `front.jpg` in the folder, or from art embedded in the songs.
 - Supported formats: mp3, m4a (AAC), flac, wav, ogg, opus and webm. DRM-protected `.m4p` files and Apple Lossless (ALAC) files can't play.

@@ -154,7 +154,7 @@ function setLibrary(data) {
   for (const a of albums) {
     for (const t of a.tracks) {
       t.albumRef = a;
-      t.cover = a.cover;
+      t.cover = t.cover || a.cover; // songs in a mix bring their own art
       if (!t.album) t.album = a.name;
       tracks.push(t);
     }
@@ -206,7 +206,7 @@ function mainMenu() {
   return listView('Music', () => {
     const items = [
       { label: 'Music', go: musicMenu },
-      { label: 'Shuffle Songs', act: () => { if (lib.tracks.length) playList(lib.tracks, 0, true); } },
+      { label: 'Shuffle Songs', act: () => { if (lib.tracks.length) playList(lib.tracks, null, true); } },
       { label: 'Settings', go: settingsMenu },
     ];
     if (hasQueue()) items.push({ label: 'Now Playing', go: nowPlayingView });
@@ -234,14 +234,15 @@ function albumsView() {
 
 function albumView(a) {
   return listView(a.name, () => {
-    const items = [{ label: 'Shuffle', sub: `${a.tracks.length} songs`, act: () => playList(a.tracks, 0, true) }];
+    const items = [{ label: 'Shuffle', sub: `${a.tracks.length} songs`, act: () => playList(a.tracks, null, true) }];
     a.tracks.forEach((t, i) => items.push({
       label: t.title, track: t,
+      sub: a.mix ? t.artist : undefined, // a mix's songs each have their own artist
       right: t.duration ? fmt(t.duration) : '',
       act: () => playList(a.tracks, i, false, true),
     }));
     return items;
-  });
+  }, { tall: !!a.mix });
 }
 
 function artistsView() {
@@ -704,6 +705,7 @@ function playList(tracks, startIdx, shuffle, openNP = true) {
 }
 
 // Builds the play order and returns the position of startIdx within it.
+// With shuffle and no startIdx (the Shuffle buttons), any song can come first.
 function buildOrder(startIdx, shuffle) {
   const idx = queue.map((_, i) => i);
   if (!shuffle) { order = idx; return startIdx || 0; }
@@ -729,7 +731,8 @@ function upcomingPos() {
 // Next song on the same album: play it gapless (live albums, DJ mixes) instead of overlapping.
 function isGapless(a, b) {
   const al = a && a.albumRef;
-  return !!al && al === b.albumRef && al.tracks.indexOf(b) === al.tracks.indexOf(a) + 1;
+  // Mixes (songs from many albums in one folder) crossfade like any other change of album.
+  return !!al && !al.mix && al === b.albumRef && al.tracks.indexOf(b) === al.tracks.indexOf(a) + 1;
 }
 
 // Load the upcoming song into the spare player so it starts instantly.

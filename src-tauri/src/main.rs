@@ -521,9 +521,13 @@ fn create_window(app: &AppHandle) -> tauri::Result<()> {
 }
 
 fn main() {
-    tauri::Builder::default()
-        // One player at a time: opening it again brings back the running one.
-        .plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_window(app)))
+    let mut builder = tauri::Builder::default();
+    // One player at a time: opening it again brings back the running one.
+    // A test profile (SMP_USER_DATA) runs on its own beside the real player.
+    if std::env::var_os("SMP_USER_DATA").is_none() {
+        builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| show_window(app)));
+    }
+    builder
         .plugin(tauri_plugin_dialog::init())
         .register_asynchronous_uri_scheme_protocol("media", |ctx, request, responder| {
             let app = ctx.app_handle().clone();
@@ -554,7 +558,8 @@ fn main() {
             create_window(&handle)?;
             update_tray(&handle);
             watch_folder(&handle);
-            library::request_scan(&handle);
+            // get_library starts the initial scan. Starting one here too can
+            // queue a second full pass while the first is still running.
 
             // Write Sound Check measurements 2s after the last change.
             let h2 = handle.clone();
